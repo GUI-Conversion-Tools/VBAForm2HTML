@@ -1,6 +1,6 @@
 Attribute VB_Name = "VBAForm2HTML"
 
-' VBAForm2HTML v0.9.3
+' VBAForm2HTML v0.9.4
 ' https://github.com/GUI-Conversion-Tools/VBAForm2HTML
 ' Copyright (c) 2026 ZeeZeX
 ' This software is released under the MIT License.
@@ -34,6 +34,8 @@ Option Explicit
     Private Declare PtrSafe Function GdipDrawImageRectI Lib "gdiplus" (ByVal graphics As LongPtr, ByVal image As LongPtr, ByVal x As Long, ByVal y As Long, ByVal width As Long, ByVal height As Long) As Long
     Private Declare PtrSafe Function GdipSaveImageToFile Lib "gdiplus" (ByVal image As LongPtr, ByVal filename As LongPtr, ByRef clsidEncoder As GUID, ByVal encoderParams As LongPtr) As Long
     Private Declare PtrSafe Function CLSIDFromString Lib "ole32" (ByVal lpsz As LongPtr, ByRef pclsid As GUID) As Long
+    
+    Private Declare PtrSafe Function CryptBinaryToStringW Lib "crypt32" (ByVal pbBinary As LongPtr, ByVal cbBinary As Long, ByVal dwFlags As Long, ByVal pszString As LongPtr, ByRef pcchString As Long) As Long
 #Else
     ' 32bit Office
     Private Declare Function GetSysColor Lib "user32" (ByVal nIndex As Long) As Long
@@ -51,6 +53,8 @@ Option Explicit
     Private Declare Function GdipDrawImageRectI Lib "gdiplus" (ByVal graphics As Long, ByVal image As Long, ByVal x As Long, ByVal y As Long, ByVal width As Long, ByVal height As Long) As Long
     Private Declare Function GdipSaveImageToFile Lib "gdiplus" (ByVal image As Long, ByVal filename As Long, ByRef clsidEncoder As GUID, ByVal encoderParams As Long) As Long
     Private Declare Function CLSIDFromString Lib "ole32" (ByVal lpsz As Long, ByRef pclsid As GUID) As Long
+    
+    Private Declare Function CryptBinaryToStringW Lib "crypt32" (ByVal pbBinary As Long, ByVal cbBinary As Long, ByVal dwFlags As Long, ByVal pszString As Long, ByRef pcchString As Long) As Long
 #End If
 
 Private Type GDIPlusStartupInput: GdiPlusVersion As Long: DebugEventCallback As LongPtr: SuppressBackgroundThread As Long: SuppressExternalCodecs As Long: End Type
@@ -163,7 +167,7 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
     Set fso = CreateObject("Scripting.FileSystemObject")
     Dim supportedImageModeValues() As Variant
     
-    imageMode = LCase(imageMode)
+    imageMode = LCase$(imageMode)
     supportedImageModeValues = Array("file", "disabled", "reference-only", "base64")
     If Not ContainsValue(supportedImageModeValues, imageMode) Then
         MsgBox "[imageMode] Invalid value: " & q & imageMode & q & vbLf & "Supported values are " & q & Join(supportedImageModeValues, q & ", " & q) & q
@@ -218,10 +222,10 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
         unavailableNames = VBA.Array("class", "script", "body", "id", "style")
         
         For i = LBound(unavailableNames) To UBound(unavailableNames)
-            unavailableNames(i) = LCase(unavailableNames(i))
+            unavailableNames(i) = LCase$(unavailableNames(i))
         Next
         
-        If ContainsValue(unavailableNames, LCase(root.Name)) Then
+        If ContainsValue(unavailableNames, LCase$(root.Name)) Then
             MsgBox GenerateUnavailableNameMessage(root)
             result = ""
             GenerateHTMLCode = result
@@ -257,7 +261,7 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
             .Add "overflow: hidden"
             .Add "width: " & pixelWidth & "px"
             .Add "height: " & pixelHeight & "px"
-            .Add "background: " & LCase(FormColorToHex(root.BackColor))
+            .Add "background: " & LCase$(FormColorToHex(root.BackColor))
             .Add "cursor: " & GetControlCursorType(root)
         End With
         
@@ -297,7 +301,7 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
             Set fontProperties = New Collection
             Set otherProperties = New Collection
             
-            If ContainsValue(unavailableNames, LCase(ctrl.Name)) Then
+            If ContainsValue(unavailableNames, LCase$(ctrl.Name)) Then
                 MsgBox GenerateUnavailableNameMessage(ctrl)
                 result = ""
                 GenerateHTMLCode = result
@@ -330,12 +334,12 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
                 
                 If ContainsValue(Array("Label", "CommandButton", "Frame", "TextBox", "SpinButton", "ListBox", "CheckBox", "OptionButton", "ToggleButton", "ComboBox"), TypeName(ctrl)) Then
                     ' Set ForeColor
-                    colorProperties.Add "color: " & LCase(FormColorToHex(ctrl.ForeColor))
+                    colorProperties.Add "color: " & LCase$(FormColorToHex(ctrl.ForeColor))
                 End If
                 
                 If ContainsValue(Array("Label", "CommandButton", "Frame", "TextBox", "SpinButton", "ListBox", "CheckBox", "OptionButton", "ToggleButton", "Image", "ComboBox"), TypeName(ctrl)) Then
                     ' Set BackColor
-                    colorSetting = LCase(FormColorToHex(ctrl.BackColor))
+                    colorSetting = LCase$(FormColorToHex(ctrl.BackColor))
                     If ContainsValue(Array("ComboBox", "Label", "TextBox", "CommandButton", "CheckBox", "OptionButton", "ToggleButton", "Image"), TypeName(ctrl)) Then
                         If ctrl.BackStyle = fmBackStyleTransparent Then
                             colorSetting = "transparent"
@@ -390,9 +394,9 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
                 
                 If TypeName(ctrl) = "MultiPage" Then
                     activeTabProperties.Add "padding: 2px 10px"
-                    activeTabProperties.Add "background-color: " & LCase(FormColorToHex(&H8000000F))
+                    activeTabProperties.Add "background-color: " & LCase$(FormColorToHex(&H8000000F))
                     inactiveTabProperties.Add "padding: 2px 8px"
-                    inactiveTabProperties.Add "background-color:  " & LCase(AddRGB(FormColorToHex(&H8000000F), -20, -20, -20))
+                    inactiveTabProperties.Add "background-color:  " & LCase$(AddRGB(FormColorToHex(&H8000000F), -20, -20, -20))
                     With tabPageProperties
                         .Add "box-sizing: border-box"
                         .Add "box-shadow: -1px -1px 0 #ffffff, 1px  1px 0 #666666, -2px -2px 0 #eeeeee, 2px  2px 0 #444444"
@@ -403,7 +407,7 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
                             .Add "display: inline-block;"
                         End If
                         .Add "vertical-align: top;"
-                        .Add "color: " & LCase(FormColorToHex(ctrl.ForeColor))
+                        .Add "color: " & LCase$(FormColorToHex(ctrl.ForeColor))
                     End With
                     
                     
@@ -450,7 +454,7 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
                     
                     With otherProperties
                         .Add "padding: 2px 8px"
-                        .Add "background-color: " & LCase(FormColorToHex(&H8000000F))
+                        .Add "background-color: " & LCase$(FormColorToHex(&H8000000F))
                         If ctrl.Parent.Style = fmTabStyleTabs Then
                             .Add "box-shadow: -1px -1px 0 #ffffff, 1px  1px 0 #666666, -2px -2px 0 #eeeeee, 2px  2px 0 #444444"
                         Else
@@ -1079,7 +1083,7 @@ Private Function GenerateMultiPageFuncName(ByVal multiPageCtrl As Object, ByVal 
     Dim result As String
     Set root = GetUserFormObjectFromCtrl(multiPageCtrl)
     result = prefix & multiPageCtrl.Name & "_SwitchPage"
-    result = VBA.Replace(result, "-", "_")
+    result = VBA.Replace$(result, "-", "_")
     GenerateMultiPageFuncName = result
 End Function
 
@@ -1101,8 +1105,8 @@ Private Function GenerateTabPageSwitchingFunc(ByVal multiPageCtrl As Object, ByV
     
     activeTabColor = FormColorToHex(&H8000000F)
     inactiveTabColor = AddRGB(activeTabColor, -20, -20, -20)
-    activeTabColor = LCase(activeTabColor)
-    inactiveTabColor = LCase(inactiveTabColor)
+    activeTabColor = LCase$(activeTabColor)
+    inactiveTabColor = LCase$(inactiveTabColor)
     
     For Each ctrl In multiPageCtrl.Pages
         controlVarName = GenerateCtrlVarName(ctrl, prefix)
@@ -1140,7 +1144,7 @@ Private Function GetBorderSetting(ByVal ctrl As Object) As Collection
     Dim hexBorderColor As String
     Dim result As New Collection
     hexBorderColor = FormColorToHex(ctrl.BorderColor)
-    hexBorderColor = LCase(hexBorderColor)
+    hexBorderColor = LCase$(hexBorderColor)
     
     Select Case ctrl.BorderStyle
         Case fmBorderStyleSingle
@@ -1385,7 +1389,7 @@ Private Function GetTextSizeFromCtrlFontSetting(ByVal ctrl As Object, ByVal targ
     ' Prevent zero-size measurement for empty strings.
     If targetText = "" Then targetText = "i"
     ' Generate a unique temporary control name.
-    tempName = "TempLabel_" & VBA.Replace(GenerateUUIDv4(), "-", "_")
+    tempName = "TempLabel_" & VBA.Replace$(GenerateUUIDv4(), "-", "_")
     ' Get the parent UserForm from the specified control.
     Set rootForm = GetUserFormObjectFromCtrl(ctrl)
     ' Create a temporary Label control for text measurement.
@@ -1430,20 +1434,20 @@ End Function
 Private Function Convert2HTMLFormatText(ByVal text As String, Optional useBrTag As Boolean = True) As String
     ' Escape special characters in the string
     ' "&" should be replaced first
-    text = VBA.Replace(text, "&", "&amp;")
-    text = VBA.Replace(text, "<", "&lt;")
-    text = VBA.Replace(text, ">", "&gt;")
-    text = VBA.Replace(text, """", "&quot;")
-    text = VBA.Replace(text, "'", "&#39;") ' Use numeric character reference for compatibility ("&apos;" is not officially supported in HTML 4.)
-    text = VBA.Replace(text, " ", "&nbsp;")
+    text = VBA.Replace$(text, "&", "&amp;")
+    text = VBA.Replace$(text, "<", "&lt;")
+    text = VBA.Replace$(text, ">", "&gt;")
+    text = VBA.Replace$(text, """", "&quot;")
+    text = VBA.Replace$(text, "'", "&#39;") ' Use numeric character reference for compatibility ("&apos;" is not officially supported in HTML 4.)
+    text = VBA.Replace$(text, " ", "&nbsp;")
     ' Convert VBA line breaks to HTML format
     ' vbCrLf should be replaced first
-    text = VBA.Replace(text, vbCrLf, vbLf)
-    text = VBA.Replace(text, vbCr, vbLf)
+    text = VBA.Replace$(text, vbCrLf, vbLf)
+    text = VBA.Replace$(text, vbCr, vbLf)
     If useBrTag Then
-        text = VBA.Replace(text, vbLf, "<br>") ' For div
+        text = VBA.Replace$(text, vbLf, "<br>") ' For div
     Else
-        text = VBA.Replace(text, vbLf, "&#13;") ' For textarea
+        text = VBA.Replace$(text, vbLf, "&#13;") ' For textarea
     End If
     Convert2HTMLFormatText = text
 End Function
@@ -1460,7 +1464,7 @@ Private Function AddRGB(ByVal hexColor As String, _
     Dim r As Long, g As Long, b As Long
 
     ' Remove "#" if included
-    hexColor = VBA.Replace(hexColor, "#", "")
+    hexColor = VBA.Replace$(hexColor, "#", "")
 
     ' Validate length
     If Len(hexColor) <> 6 Then
@@ -1490,9 +1494,9 @@ Private Function AddRGB(ByVal hexColor As String, _
 
     ' Convert back to HEX
     AddRGB = "#" & _
-             Right("0" & Hex(r), 2) & _
-             Right("0" & Hex(g), 2) & _
-             Right("0" & Hex(b), 2)
+             Right$("0" & Hex(r), 2) & _
+             Right$("0" & Hex(g), 2) & _
+             Right$("0" & Hex(b), 2)
 
 End Function
 
@@ -1515,9 +1519,9 @@ Private Function FormColorToHex(ByVal clr As Long) As String
     
     ' Convert the decimal RGB values to a #RRGGBB hex string and return it
     FormColorToHex = "#" & _
-                     Right("0" & Hex(r), 2) & _
-                     Right("0" & Hex(g), 2) & _
-                     Right("0" & Hex(b), 2)
+                     Right$("0" & Hex(r), 2) & _
+                     Right$("0" & Hex(g), 2) & _
+                     Right$("0" & Hex(b), 2)
 End Function
 
 Private Sub ConvertImageFormat(ByVal srcPath As String, ByVal dstPath As String, _
@@ -1572,7 +1576,7 @@ Private Sub ConvertImageFormat(ByVal srcPath As String, ByVal dstPath As String,
     
     ' Determine output format by file extension
     Set fso = CreateObject("Scripting.FileSystemObject")
-    ext = LCase(fso.GetExtensionName(dstPath))
+    ext = LCase$(fso.GetExtensionName(dstPath))
     
     Select Case ext
         Case "png"
@@ -1700,33 +1704,118 @@ End Sub
 
 
 Private Function FileToBase64(ByVal filePath As String) As String
+    ' Converts a file to a Base64-encoded string.
     Dim stream As Object
-    Dim xml As Object
-    Dim node As Object
+    Dim bytes() As Byte
+    Dim emptyBytes() As Byte
+    emptyBytes = VBA.vbNullString ' Empty Byte Array
     
-
     ' Load file as binary
     Set stream = CreateObject("ADODB.Stream")
     stream.Type = 1 ' binary
     stream.Open
     stream.LoadFromFile filePath
-
-    ' Convert binary to Base64
-    Set xml = CreateObject("MSXML2.DOMDocument")
-    Set node = xml.createElement("base64")
-
-    node.DataType = "bin.base64"
-    node.nodeTypedValue = stream.Read
-
-    ' Remove line breaks
-    FileToBase64 = VBA.Replace(node.text, vbLf, "")
-    FileToBase64 = VBA.Replace(FileToBase64, vbCr, "")
-
+    
+    If stream.Size > 0 Then
+        bytes = stream.Read
+    Else
+        bytes = emptyBytes
+    End If
+    
     stream.Close
-    Set node = Nothing
-    Set xml = Nothing
     Set stream = Nothing
+    
+    ' Convert binary to Base64
+    FileToBase64 = BytesToBase64(bytes)
 
+End Function
+
+Private Function BytesToBase64(ByRef bytes() As Byte) As String
+    ' Converts a byte array to a Base64 string.
+    ' Implemented using the Windows API for high performance.
+    ' The implementation supports byte arrays up to 1,610,612,733 bytes by design,
+    ' but in practice, memory limitations may be reached with smaller arrays.
+    Dim cch As Long
+    Dim requiredCharCount As Long
+    Dim buffer As String
+    Dim dwFlags As Long
+    Dim charCountOffset As Long
+    Dim dataSize As Double
+    Const STRING_FUNCTION_MAXIMUM_LIMIT As Long = 1073741823
+    Const STRING_VARIABLE_MAXIMUM_LIMIT As Long = 2147483645
+    Const MAXIMUM_DATA_SIZE As Long = 1610612733 ' The largest value that ensures the Base64-encoded size does not exceed the String type's maximum length of 2,147,483,645 characters.
+    Const CRYPT_STRING_BASE64 As Long = &H1
+    Const CRYPT_STRING_NOCRLF As Long = &H40000000
+
+    dwFlags = CRYPT_STRING_BASE64 Or CRYPT_STRING_NOCRLF
+    dataSize = 0
+    On Error Resume Next
+    dataSize = UBound(bytes) - LBound(bytes) + 1
+    On Error GoTo 0
+    
+    If dataSize = 0 Then
+        BytesToBase64 = ""
+        Exit Function
+    End If
+    
+    If dataSize > MAXIMUM_DATA_SIZE Then
+        Err.Raise Number:=9000, Description:="Error: Data size (" & dataSize & ") exceeds the maximum limit (" & MAXIMUM_DATA_SIZE & ")."
+    End If
+    
+    ' Get required output length (includes terminating null)
+    If CryptBinaryToStringW( _
+            VarPtr(bytes(LBound(bytes))), _
+            UBound(bytes) - LBound(bytes) + 1, _
+            dwFlags, _
+            0, _
+            cch) = 0 Then
+        Err.Raise vbObjectError + 1, , "CryptBinaryToStringW failed."
+    End If
+    
+    If 0 >= cch Then
+        Err.Raise Number:=9500, Description:="Error: Overflow occurred because the data size is too large"
+    End If
+    
+    ' CryptBinaryToStringW returns the required character count including
+    ' the terminating null character. VBA strings (BSTR) store their length
+    ' separately, so the null terminator is not part of the string length.
+    ' Allocate one fewer character to avoid including the terminating null
+    ' in the resulting VBA string.
+    requiredCharCount = cch - 1
+    
+    If requiredCharCount > STRING_VARIABLE_MAXIMUM_LIMIT Then
+        Err.Raise Number:=10000, Description:="Error: Data size (" & requiredCharCount & ") exceeds the maximum limit (" & STRING_VARIABLE_MAXIMUM_LIMIT & ")."
+    End If
+    
+    ' Allocate output buffer
+    'The String$ function is limited to 1,073,741,823 characters per call,
+    'although a String variable can hold up to 2,147,483,645 characters.
+    'Allocate larger buffers by concatenating multiple String$ calls.
+    If requiredCharCount > STRING_FUNCTION_MAXIMUM_LIMIT Then
+        charCountOffset = requiredCharCount - STRING_FUNCTION_MAXIMUM_LIMIT
+        buffer = String$(requiredCharCount - charCountOffset, vbNullChar) & String$(charCountOffset, vbNullChar)
+    Else
+        buffer = String$(requiredCharCount, vbNullChar)
+    End If
+    
+
+    ' Convert
+    If CryptBinaryToStringW( _
+            VarPtr(bytes(LBound(bytes))), _
+            UBound(bytes) - LBound(bytes) + 1, _
+            dwFlags, _
+            StrPtr(buffer), _
+            cch) = 0 Then
+        Err.Raise vbObjectError + 2, , "CryptBinaryToStringW failed."
+    End If
+    
+    ' Windows XP does not support CRYPT_STRING_NOCRLF with CryptBinaryToStringW, so the generated Base64 string may contain line breaks.
+    ' Therefore, if the string contains CRLF, replace them with an empty string to remove them.
+    If InStr(buffer, VBA.vbCrLf) > 0 Then
+        buffer = VBA.Replace$(buffer, VBA.vbCrLf, "")
+    End If
+    
+    BytesToBase64 = buffer
 End Function
 
 Private Function ContainsValue(ByVal itemList As Variant, ByVal value As Variant) As Boolean
@@ -1738,7 +1827,7 @@ Private Function ContainsValue(ByVal itemList As Variant, ByVal value As Variant
     ' Dependency: IsStrictlyEqual(helper function)
     Dim item As Variant
     Dim temp As Variant
-    If LCase(TypeName(itemList)) = "dictionary" Then
+    If LCase$(TypeName(itemList)) = "dictionary" Then
         itemList = itemList.items
     End If
     If IsArray(itemList) Then
@@ -1861,25 +1950,36 @@ End Function
 
 Private Sub SaveUtf8TextNoBom(ByVal filePath As String, ByVal textData As String)
     ' Save the specified string as UTF-8 without BOM
-    Dim stream As Object
+    Dim textStream As Object
+    Dim binaryStream As Object
     Dim bytes() As Byte
+    Dim emptyBytes() As Byte
+    emptyBytes = VBA.vbNullString ' Empty Byte Array
     
     ' Normalize line endings
-    textData = VBA.Replace(textData, vbCrLf, vbLf)
-    textData = VBA.Replace(textData, vbCr, vbLf)
-    textData = VBA.Replace(textData, vbLf, vbNewLine)
+    textData = VBA.Replace$(textData, vbCrLf, vbLf)
+    textData = VBA.Replace$(textData, vbCr, vbLf)
+    textData = VBA.Replace$(textData, vbLf, vbNewLine)
     
     ' Convert to UTF-8 and remove BOM
-    Set stream = CreateObject("ADODB.Stream")
-    stream.Type = 2 ' Text mode
-    stream.Charset = "utf-8"
-    stream.Open
-    stream.WriteText textData
-    stream.position = 0
-    stream.Type = 1 ' Switch to binary mode
-    bytes = stream.Read
-    stream.Close
-    Set stream = Nothing
+    Set textStream = CreateObject("ADODB.Stream")
+    With textStream
+        .Type = 2 ' Text mode
+        .Charset = "utf-8"
+        .Open
+        .WriteText textData
+        .position = 0
+        .Type = 1 ' Switch to binary mode
+        
+        If .Size > 0 Then
+            bytes = .Read
+        Else
+            bytes = emptyBytes
+        End If
+        
+        .Close
+    End With
+    Set textStream = Nothing
     
     ' Remove BOM if present
     If UBound(bytes) >= 2 Then
@@ -1889,13 +1989,15 @@ Private Sub SaveUtf8TextNoBom(ByVal filePath As String, ByVal textData As String
     End If
     
     ' Save file in binary mode
-    Set stream = CreateObject("ADODB.Stream")
-    stream.Type = 1
-    stream.Open
-    stream.Write bytes
-    stream.SaveToFile filePath, 2
-    stream.Close
-    Set stream = Nothing
+    Set binaryStream = CreateObject("ADODB.Stream")
+    With binaryStream
+        .Type = 1
+        .Open
+        .Write bytes
+        .SaveToFile filePath, 2
+        .Close
+    End With
+    Set binaryStream = Nothing
 End Sub
 
 
@@ -2163,8 +2265,8 @@ Private Function AdjustIndent(ByVal text As String, ByVal indentSize As Long) As
     Dim leadingSpaces As Long
     
     ' Normalize line breaks
-    text = VBA.Replace(text, vbCrLf, vbLf)
-    text = VBA.Replace(text, vbCr, vbLf)
+    text = VBA.Replace$(text, vbCrLf, vbLf)
+    text = VBA.Replace$(text, vbCr, vbLf)
     
     ' Split into lines
     lines = Split(text, vbLf)
