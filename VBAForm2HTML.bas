@@ -1,6 +1,6 @@
 Attribute VB_Name = "VBAForm2HTML"
 
-' VBAForm2HTML v0.9.4
+' VBAForm2HTML v0.9.5
 ' https://github.com/GUI-Conversion-Tools/VBAForm2HTML
 ' Copyright (c) 2026 ZeeZeX
 ' This software is released under the MIT License.
@@ -135,6 +135,9 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
     Dim toggleButtonSettingProperties As Collection
     Dim toggleButtonCheckedProperties As Collection
     Dim buttonTextLabelProperties As Collection
+    Dim listViewHeaderProperties As Collection
+    Dim listViewHeaderAndDataProperties As Collection
+    Dim treeViewDetailsUlProperties As Collection
     Dim ctrlValue As String
     Dim spaceCnt As Long
     Dim temp As Variant
@@ -157,6 +160,7 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
     Dim otherProperties As Collection
     Dim htmlTitle As String
     Dim isHtmlTitleSet As Boolean: isHtmlTitleSet = False
+    Dim enableScrollBar As Boolean
     Dim hasPicture As Boolean
     Dim tempPath As String
     Dim picturePath As String
@@ -279,6 +283,7 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
         For Each ctrl In ctrls
             controlVarName = GenerateCtrlVarName(ctrl, prefix)
             parentVarName = GenerateCtrlVarName(ctrl.Parent, prefix)
+            enableScrollBar = False
             hasPicture = False
             base64Str = ""
             
@@ -296,6 +301,9 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
             Set toggleButtonSettingProperties = New Collection
             Set toggleButtonCheckedProperties = New Collection
             Set buttonTextLabelProperties = New Collection
+            Set listViewHeaderProperties = New Collection
+            Set listViewHeaderAndDataProperties = New Collection
+            Set treeViewDetailsUlProperties = New Collection
             Set positionProperties = New Collection
             Set colorProperties = New Collection
             Set fontProperties = New Collection
@@ -332,12 +340,12 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
                 End If
                 
                 
-                If ContainsValue(Array("Label", "CommandButton", "Frame", "TextBox", "SpinButton", "ListBox", "CheckBox", "OptionButton", "ToggleButton", "ComboBox"), TypeName(ctrl)) Then
+                If ContainsValue(Array("Label", "CommandButton", "Frame", "TextBox", "SpinButton", "ListBox", "CheckBox", "OptionButton", "ToggleButton", "ComboBox"), TypeName(ctrl)) Or IsListView(ctrl) Then
                     ' Set ForeColor
                     colorProperties.Add "color: " & LCase$(FormColorToHex(ctrl.ForeColor))
                 End If
                 
-                If ContainsValue(Array("Label", "CommandButton", "Frame", "TextBox", "SpinButton", "ListBox", "CheckBox", "OptionButton", "ToggleButton", "Image", "ComboBox"), TypeName(ctrl)) Then
+                If ContainsValue(Array("Label", "CommandButton", "Frame", "TextBox", "SpinButton", "ListBox", "CheckBox", "OptionButton", "ToggleButton", "Image", "ComboBox"), TypeName(ctrl)) Or IsListView(ctrl) Then
                     ' Set BackColor
                     colorSetting = LCase$(FormColorToHex(ctrl.BackColor))
                     If ContainsValue(Array("ComboBox", "Label", "TextBox", "CommandButton", "CheckBox", "OptionButton", "ToggleButton", "Image"), TypeName(ctrl)) Then
@@ -414,10 +422,10 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
                 End If
                 
                 
-                If ContainsValue(Array("Label", "CommandButton", "Frame", "TextBox", "ListBox", "CheckBox", "OptionButton", "ComboBox", "ToggleButton", "MultiPage"), TypeName(ctrl)) Then
+                If ContainsValue(Array("Label", "CommandButton", "Frame", "TextBox", "ListBox", "CheckBox", "OptionButton", "ComboBox", "ToggleButton", "MultiPage"), TypeName(ctrl)) Or IsListView(ctrl) Or IsTreeView(ctrl) Then
                     With fontProperties
                         .Add "font-family: " & ctrl.Font.Name
-                        .Add "font-size: " & Round(ctrl.Font.Size * 1.33, 2) & "px"
+                        .Add "font-size: " & Round(ctrl.Font.size * 1.33, 2) & "px"
                         
                         If ctrl.Font.Bold Then .Add "font-weight: bold"
                         If ctrl.Font.Italic Then .Add "font-style: italic"
@@ -461,6 +469,65 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
                             .Add "border: none"
                         End If
                         .Add "display: none"
+                    End With
+                End If
+                
+                If IsListView(ctrl) Then
+                    positionProperties.Add "border: 1px solid #666666"
+                    positionProperties.Add "outline: 1px solid #ffffff"
+                    positionProperties.Add "outline-offset: -2px"
+                    otherProperties.Add "overflow: auto"
+                    With listViewHeaderProperties
+                        .Add "position: sticky"
+                        .Add "top: 0"
+                        .Add "background-color: " & LCase$(FormColorToHex(&H8000000F))
+                        
+                        .Add "color: #000000"
+                        
+                        ' To avoid the strikethrough or underline on table header elements being affected by the font color of the parent element, set them explicitly on the header elements.
+                        ' If they are not set individually, according to the HTML specification, the underline and strikethrough defined on the parent element will use the same color as the parent element's font color.
+                        ' As a result, when the font colors of the parent and header elements differ, the line color may not match the text color.
+                        If ctrl.Font.Underline And ctrl.Font.Strikethrough Then
+                             .Add "text-decoration: underline line-through"
+                        ElseIf ctrl.Font.Underline Then
+                             .Add "text-decoration: underline"
+                        ElseIf ctrl.Font.Strikethrough Then
+                             .Add "text-decoration: line-through"
+                        End If
+                    End With
+                    
+                    With listViewHeaderAndDataProperties
+                        .Add "border: 1px solid #ccc"
+                        .Add "padding: 8px 12px"
+                        .Add "word-wrap: break-word"
+                        .Add "overflow: break-word"
+                        .Add "text-overflow: ellipsis"
+                    End With
+                    
+                End If
+                
+                If IsTreeView(ctrl) Then
+                    otherProperties.Add "overflow: auto"
+                    positionProperties.Add "box-shadow: 1px  1px 0 #ffffff, -1px -1px 0 #666666, 2px  2px 0 #eeeeee, -2px -2px 0 #444444"
+                    colorProperties.Add "color: #000000"
+                    colorProperties.Add "background-color: #ffffff"
+                    treeViewDetailsUlProperties.Add "list-style: none"
+                    treeViewDetailsUlProperties.Add "margin: 0"
+                    
+                    If HasScrollProperty(ctrl) Then
+                        enableScrollBar = ctrl.Scroll
+                    Else
+                        enableScrollBar = True
+                    End If
+                    
+                    With otherProperties
+                        If enableScrollBar Then
+                            .Add "overflow-x: auto"
+                            .Add "overflow-y: auto"
+                        Else
+                            .Add "overflow-x: hidden"
+                            .Add "overflow-y: hidden"
+                        End If
                     End With
                 End If
                 
@@ -604,6 +671,15 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
                     currentFormElementStyleList.Add GenerateCssSelector(controlVarName & "-InactiveTab", inactiveTabProperties, ".") & vbLf & vbLf
                 End If
                 
+                If IsListView(ctrl) Then
+                    currentFormElementStyleList.Add GenerateCssSelector(controlVarName & " th", listViewHeaderProperties, "#") & vbLf & vbLf
+                    currentFormElementStyleList.Add GenerateCssSelector(controlVarName & " th, #" & controlVarName & " td", listViewHeaderAndDataProperties, "#") & vbLf & vbLf
+                End If
+                
+                If IsTreeView(ctrl) Then
+                    currentFormElementStyleList.Add GenerateCssSelector(controlVarName & " details ul", treeViewDetailsUlProperties, "#") & vbLf & vbLf
+                End If
+                
                 currentFormElementStyleList.Add vbLf
                 
             Else
@@ -644,15 +720,15 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
         .Add "<!DOCTYPE html>" & vbLf
         .Add "<html lang=" & q & langAttribute & q & ">" & vbLf
         .Add "<head>" & vbLf
-        .Add Space(2) & "<meta charset=""UTF-8"">" & vbLf
-        .Add Space(2) & "<meta http-equiv=""X-UA-Compatible"" content=""IE=edge"" />" & vbLf
-        .Add Space(2) & "<title>" & htmlTitle & "</title>" & vbLf
+        .Add Space$(2) & "<meta charset=""UTF-8"">" & vbLf
+        .Add Space$(2) & "<meta http-equiv=""X-UA-Compatible"" content=""IE=edge"" />" & vbLf
+        .Add Space$(2) & "<title>" & htmlTitle & "</title>" & vbLf
         .Add vbLf
-        .Add Space(2) & "<style>" & vbLf
+        .Add Space$(2) & "<style>" & vbLf
         temp = JoinCollection(allElementStyleList, vbLf)
         temp = AdjustIndent(temp, 4)
         .Add temp & vbLf
-        .Add Space(2) & "</style>" & vbLf
+        .Add Space$(2) & "</style>" & vbLf
         .Add "</head>" & vbLf
         
         .Add "<body>" & vbLf
@@ -660,11 +736,11 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
         temp = AdjustIndent(temp, 2)
         .Add temp & vbLf
         
-        .Add Space(2) & "<script>" & vbLf
+        .Add Space$(2) & "<script>" & vbLf
         temp = JoinCollection(allJsCodeList, vbLf)
         temp = AdjustIndent(temp, 4)
         .Add temp & vbLf
-        .Add Space(2) & "</script>" & vbLf
+        .Add Space$(2) & "</script>" & vbLf
         
         .Add "</body>" & vbLf
         .Add "</html>"
@@ -716,7 +792,10 @@ Private Function IsSupportedCtrlType(ByVal ctrl As Object) As Boolean
             result = True
         Case Else
             result = False
+            If result = False Then result = IsListView(ctrl)
+            If result = False Then result = IsTreeView(ctrl)
     End Select
+    
     IsSupportedCtrlType = result
 End Function
 
@@ -749,10 +828,10 @@ Private Function SetCssElement(ByVal ctrl As Variant, ByVal prefix As String) As
 
     Select Case TypeName(ctrl)
         Case "Label"
-            codeList.Add Space(spaceCnt) & "<div id=" & q & controlVarName & q & ">" & ctrlValue & "</div>"
+            codeList.Add Space$(spaceCnt) & "<div id=" & q & controlVarName & q & ">" & ctrlValue & "</div>"
         Case "TextBox"
             If ctrl.MultiLine Then
-                codeList.Add Space(spaceCnt) & "<textarea id=" & q & controlVarName & q
+                codeList.Add Space$(spaceCnt) & "<textarea id=" & q & controlVarName & q
                 
                 If ctrl.WordWrap Then
                     codeList.Add " wrap=""soft"""
@@ -766,7 +845,7 @@ Private Function SetCssElement(ByVal ctrl As Variant, ByVal prefix As String) As
                 
                 codeList.Add ">" & ctrlValue & "</textarea>"
             Else
-                codeList.Add Space(spaceCnt) & "<input id=" & q & controlVarName & q
+                codeList.Add Space$(spaceCnt) & "<input id=" & q & controlVarName & q
                 If ctrl.PasswordChar <> "" Then
                     codeList.Add " type=""password"" "
                 Else
@@ -779,18 +858,18 @@ Private Function SetCssElement(ByVal ctrl As Variant, ByVal prefix As String) As
                 codeList.Add ">"
             End If
         Case "SpinButton"
-            codeList.Add Space(spaceCnt) & "<input id=" & q & controlVarName & q & " type=""number"">"
+            codeList.Add Space$(spaceCnt) & "<input id=" & q & controlVarName & q & " type=""number"">"
         Case "ComboBox"
 
             If ctrl.Style = fmStyleDropDownList Then
-                codeList.Add Space(spaceCnt) & "<select id=" & q & controlVarName & q & ">" & vbLf & GenerateCssSelectOptions(ctrl, spaceCnt) & Space(spaceCnt) & "</select>"
+                codeList.Add Space$(spaceCnt) & "<select id=" & q & controlVarName & q & ">" & vbLf & GenerateCssSelectOptions(ctrl, spaceCnt) & Space$(spaceCnt) & "</select>"
             Else
-                codeList.Add Space(spaceCnt) & "<input id=" & q & controlVarName & q & " list=" & q & controlVarName & "-items-value" & q & " value=" & q & ctrlValue & q & ">" & vbLf
+                codeList.Add Space$(spaceCnt) & "<input id=" & q & controlVarName & q & " list=" & q & controlVarName & "-items-value" & q & " value=" & q & ctrlValue & q & ">" & vbLf
                 codeList.Add GenerateCssDataList(ctrl, spaceCnt, prefix)
             End If
 
         Case "ListBox"
-            codeList.Add Space(spaceCnt) & "<select "
+            codeList.Add Space$(spaceCnt) & "<select "
             If ctrl.MultiSelect = fmMultiSelectMulti Or ctrl.MultiSelect = fmMultiSelectExtended Then
                 codeList.Add "multiple "
             End If
@@ -800,10 +879,10 @@ Private Function SetCssElement(ByVal ctrl As Variant, ByVal prefix As String) As
             Else
                 listBoxSize = 2
             End If
-            codeList.Add "id=" & q & controlVarName & q & " size=" & listBoxSize & ">" & vbLf & GenerateCssSelectOptions(ctrl, spaceCnt) & Space(spaceCnt) & "</select>"
+            codeList.Add "id=" & q & controlVarName & q & " size=" & listBoxSize & ">" & vbLf & GenerateCssSelectOptions(ctrl, spaceCnt) & Space$(spaceCnt) & "</select>"
             
         Case "CheckBox"
-            codeList.Add Space(spaceCnt) & "<label for=" & q & controlVarName & q & " class=" & q & controlVarName & "-label" & q & ">"
+            codeList.Add Space$(spaceCnt) & "<label for=" & q & controlVarName & q & " class=" & q & controlVarName & "-label" & q & ">"
             temp = "<input " & "id=" & q & controlVarName & q & " type=""checkbox"""
             If ctrl.value Then
                 temp = temp & " checked>"
@@ -817,7 +896,7 @@ Private Function SetCssElement(ByVal ctrl As Variant, ByVal prefix As String) As
             End If
             
         Case "OptionButton"
-            codeList.Add Space(spaceCnt) & "<label for=" & q & controlVarName & q & " class=" & q & controlVarName & "-label" & q & ">"
+            codeList.Add Space$(spaceCnt) & "<label for=" & q & controlVarName & q & " class=" & q & controlVarName & "-label" & q & ">"
             temp = "<input " & "id=" & q & controlVarName & q & " type=""radio"" " & "name=" & q & parentVarName & "-radio" & q & " value=" & q & controlVarName & "-value" & q
             If ctrl.value Then
                 temp = temp & " checked>"
@@ -831,7 +910,7 @@ Private Function SetCssElement(ByVal ctrl As Variant, ByVal prefix As String) As
             End If
         Case "ToggleButton"
             
-            temp = Space(spaceCnt) & "<input " & "id=" & q & controlVarName & q & " type=""checkbox"""
+            temp = Space$(spaceCnt) & "<input " & "id=" & q & controlVarName & q & " type=""checkbox"""
             temp = temp & " class=" & q & controlVarName & "-input " & controlVarName & "-setting" & q
 
             If ctrl.value Then
@@ -845,13 +924,27 @@ Private Function SetCssElement(ByVal ctrl As Variant, ByVal prefix As String) As
             codeList.Add temp
             
         Case "Image"
-            codeList.Add Space(spaceCnt) & "<div id=" & q & controlVarName & q & "></div>"
+            codeList.Add Space$(spaceCnt) & "<div id=" & q & controlVarName & q & "></div>"
         Case "ScrollBar"
-            codeList.Add Space(spaceCnt) & "<input id=" & q & controlVarName & q & " type=""range"" min=" & q & ctrl.Min & q & " max=" & q & ctrl.Max & q & " step=""1"" value=" & q & ctrl.value & q & ">"
+            codeList.Add Space$(spaceCnt) & "<input id=" & q & controlVarName & q & " type=""range"" min=" & q & ctrl.Min & q & " max=" & q & ctrl.Max & q & " step=""1"" value=" & q & ctrl.value & q & ">"
         Case "CommandButton"
-            codeList.Add Space(spaceCnt) & "<button id=" & q & controlVarName & q & ">" & ctrlValue & "</button>"
+            codeList.Add Space$(spaceCnt) & "<button id=" & q & controlVarName & q & ">" & ctrlValue & "</button>"
     End Select
 
+    If IsListView(ctrl) Then
+        codeList.Add Space$(spaceCnt) & "<div " & "id=" & q & controlVarName & q & ">" & vbLf
+        codeList.Add Space$(spaceCnt + 2) & "<table style=""border-collapse: collapse; table-layout: fixed"">" & vbLf
+        codeList.Add DefineListViewColumns(ctrl, spaceCnt + 4) & vbLf
+        codeList.Add GetListViewItems(ctrl, spaceCnt + 4) & vbLf
+        codeList.Add Space$(spaceCnt + 2) & "</table>" & vbLf
+        codeList.Add Space$(spaceCnt) & "</div>"
+    End If
+
+    If IsTreeView(ctrl) Then
+        codeList.Add Space$(spaceCnt) & "<div " & "id=" & q & controlVarName & q & ">" & vbLf
+        codeList.Add GenerateTreeViewHtmlDfs(ctrl, spaceCnt + 2) & vbLf
+        codeList.Add Space$(spaceCnt) & "</div>"
+    End If
 
     codeList.Add vbLf
     result = JoinCollection(codeList, "")
@@ -878,7 +971,7 @@ Private Function SetCssAllCtrlsDfsRecursive(ByVal ctrls As Variant, ByRef codeLi
     Dim controlVarName As String
     Dim i As Long
     Const q As String = """"
-    If ctrls.Count > 0 Then shouldProcess = True
+    If ctrls.count > 0 Then shouldProcess = True
     If shouldProcess Then
         For Each ctrl In ctrls
             results.Add ctrl
@@ -888,18 +981,18 @@ Private Function SetCssAllCtrlsDfsRecursive(ByVal ctrls As Variant, ByRef codeLi
             Set children = GetDirectChildCtrls(ctrl)
             
             If TypeName(ctrl) = "Frame" Then
-                codeList.Add Space(ctrlDepth * 2) & "<fieldset id=" & q & controlVarName & q & ">"
+                codeList.Add Space$(ctrlDepth * 2) & "<fieldset id=" & q & controlVarName & q & ">"
                 If ctrl.caption <> "" Then
                     codeList.Add "<legend>" & Convert2HTMLFormatText(ctrl.caption) & "</legend>"
                 End If
                 codeList.Add vbLf
             ElseIf TypeName(ctrl) = "MultiPage" Then
-                codeList.Add Space(ctrlDepth * 2) & "<div id=" & q & controlVarName & q & ">" & vbLf
+                codeList.Add Space$(ctrlDepth * 2) & "<div id=" & q & controlVarName & q & ">" & vbLf
                 If ctrl.TabOrientation <> fmTabOrientationBottom Then
                     codeList.Add GenerateCssMultiPageTabsCode(ctrl, controlVarName, prefix, ctrlDepth) & vbLf
                 End If
             ElseIf TypeName(ctrl) = "Page" Then
-                codeList.Add Space(ctrlDepth * 2) & "<div id=" & q & controlVarName & q
+                codeList.Add Space$(ctrlDepth * 2) & "<div id=" & q & controlVarName & q
                 If ctrl Is ctrl.Parent.Pages(0) Then
                     ' Setting for first tab page
                     codeList.Add " style=""display: block"""
@@ -911,16 +1004,16 @@ Private Function SetCssAllCtrlsDfsRecursive(ByVal ctrls As Variant, ByRef codeLi
             Call ExtendCollection(results, SetCssAllCtrlsDfsRecursive(children, codeList, prefix))
             
             If TypeName(ctrl) = "Frame" Then
-                codeList.Add Space(ctrlDepth * 2) & "</fieldset>" & vbLf
+                codeList.Add Space$(ctrlDepth * 2) & "</fieldset>" & vbLf
             ElseIf TypeName(ctrl) = "MultiPage" Then
                 
                 If ctrl.TabOrientation = fmTabOrientationBottom Then
                     codeList.Add GenerateCssMultiPageTabsCode(ctrl, controlVarName, prefix, ctrlDepth) & vbLf
                 End If
                 
-                codeList.Add Space(ctrlDepth * 2) & "</div>" & vbLf
+                codeList.Add Space$(ctrlDepth * 2) & "</div>" & vbLf
             ElseIf TypeName(ctrl) = "Page" Then
-                codeList.Add Space(ctrlDepth * 2) & "</div>" & vbLf
+                codeList.Add Space$(ctrlDepth * 2) & "</div>" & vbLf
             End If
         Next
     End If
@@ -944,7 +1037,7 @@ Private Function GenerateCssMultiPageTabsCode(ByVal ctrl As Object, ByVal contro
     Dim ctrl2 As Variant
     Const q As String = """"
     
-    codeList.Add Space(ctrlDepth * 2 + 2) & "<div style=""white-space: nowrap; font-size: 0;"">" & vbLf
+    codeList.Add Space$(ctrlDepth * 2 + 2) & "<div style=""white-space: nowrap; font-size: 0;"">" & vbLf
     multiPageFuncName = GenerateMultiPageFuncName(ctrl, prefix)
     multiPageTabClassName = controlVarName & "-TabPages"
     i = 0
@@ -957,10 +1050,10 @@ Private Function GenerateCssMultiPageTabsCode(ByVal ctrl As Object, ByVal contro
             multiPageTabState = controlVarName & "-InactiveTab"
         End If
         
-        codeList.Add Space(ctrlDepth * 2 + 4) & "<div id=" & q & pageName & "-Tab" & q & " class=" & q & multiPageTabClassName & " " & multiPageTabState & q & " onclick=" & q & multiPageFuncName & "(" & i & ")" & q & ">" & Convert2HTMLFormatText(ctrl2.caption) & "</div>" & vbLf
+        codeList.Add Space$(ctrlDepth * 2 + 4) & "<div id=" & q & pageName & "-Tab" & q & " class=" & q & multiPageTabClassName & " " & multiPageTabState & q & " onclick=" & q & multiPageFuncName & "(" & i & ")" & q & ">" & Convert2HTMLFormatText(ctrl2.caption) & "</div>" & vbLf
         i = i + 1
     Next
-    codeList.Add Space(ctrlDepth * 2 + 2) & "</div>"
+    codeList.Add Space$(ctrlDepth * 2 + 2) & "</div>"
     result = JoinCollection(codeList, "")
     GenerateCssMultiPageTabsCode = result
 End Function
@@ -979,7 +1072,7 @@ Private Function GetAllChildCtrlsDfsRecursive(ByVal ctrls As Variant) As Collect
     Dim results As New Collection
     Dim ctrl As Variant
     Dim children As Variant
-    If ctrls.Count > 0 Then shouldProcess = True
+    If ctrls.count > 0 Then shouldProcess = True
     If shouldProcess Then
         For Each ctrl In ctrls
             results.Add ctrl
@@ -1070,7 +1163,7 @@ Private Function GenerateCssSelector(ByVal ctrlName As String, ByVal properties 
     Dim result As String
     codeList.Add selectorSymbol & ctrlName & " {"
     For Each item In properties
-        codeList.Add vbLf & Space(2) & item & ";"
+        codeList.Add vbLf & Space$(2) & item & ";"
     Next
     codeList.Add vbLf & "}"
     result = JoinCollection(codeList, "")
@@ -1226,6 +1319,25 @@ Private Function IsVerticalScrollBar(ByVal ctrl As Object) As Boolean
     IsVerticalScrollBar = result
 End Function
 
+Private Function IsListView(ByVal ctrl As Object) As Boolean
+    ' Since the class name of the ListView may vary depending on the version, so use InStr to check it.
+    ' e.g ListView/ListView2/ListView3/ListView4
+    If InStr(TypeName(ctrl), "ListView") = 1 Then
+        IsListView = True
+    Else
+        IsListView = False
+    End If
+End Function
+
+Private Function IsTreeView(ByVal ctrl As Object) As Boolean
+    ' Since the class name of the TreeView may vary depending on the version, so use InStr to check it.
+    ' e.g TreeView/TreeView2/TreeView3/TreeView4
+    If InStr(TypeName(ctrl), "TreeView") = 1 Then
+        IsTreeView = True
+    Else
+        IsTreeView = False
+    End If
+End Function
 
 Private Function GetControlCursorType(ByVal ctrl As Object) As String
     Dim cursorType As String
@@ -1299,24 +1411,306 @@ Private Function GenerateCssDataList(ByVal ctrl As Object, ByVal indentOffset As
     Dim controlVarName As String
     Dim itemValue As String
     controlVarName = GenerateCtrlVarName(ctrl, prefix)
-    codeList.Add Space(0 + indentOffset) & "<datalist id=" & q & controlVarName & "-items-value" & q & ">" & vbLf
+    codeList.Add Space$(0 + indentOffset) & "<datalist id=" & q & controlVarName & "-items-value" & q & ">" & vbLf
     If ctrl.ListCount > 0 Then
         For Each item In ctrl.List
             i = i + 1
             itemValue = Convert2HTMLFormatText(item)
-            codeList.Add Space(2 + indentOffset) & "<option value=" & q & itemValue & q & ">" & vbLf
+            codeList.Add Space$(2 + indentOffset) & "<option value=" & q & itemValue & q & ">" & vbLf
             If i = ctrl.ListCount Then Exit For
         Next item
     Else
         ' If no items exist, output an empty <option> element
-        codeList.Add Space(2 + indentOffset) & "<option value=" & q & " " & q & ">" & vbLf
+        codeList.Add Space$(2 + indentOffset) & "<option value=" & q & " " & q & ">" & vbLf
     End If
     
-    codeList.Add Space(0 + indentOffset) & "</datalist>"
+    codeList.Add Space$(0 + indentOffset) & "</datalist>"
     
     result = JoinCollection(codeList, "")
     
     GenerateCssDataList = result
+End Function
+
+Private Function GetListViewItems(ByVal ctrl As Object, ByVal indentCount As Long) As String
+    ' Retrieve the items of a ListView as a string in the format:
+    ' <tbody>
+    '
+    '   <tr>
+    '     <td>Item1-1</td>
+    '     <td>Item1-2</td>
+    '     <td>Item1-3</td>
+    '   </tr>
+    '
+    '   <tr>
+    '     <td>Item2-1</td>
+    '     <td>Item2-2</td>
+    '     <td>Item2-3</td>
+    '   </tr>
+    
+    '   <tr>
+    '     <td>Item3-1</td>
+    '     <td>Item3-2</td>
+    '     <td>Item3-3</td>
+    '   </tr>
+    '
+    ' </tbody>
+    Dim item As Object
+    Dim i As Long
+    Dim coll As Collection
+    Dim resultColl As New Collection
+    Dim result As String
+    Dim indent As String
+    Dim indent2 As String
+    Dim indent3 As String
+    indent = Space$(indentCount)
+    indent2 = indent & Space$(2)
+    indent3 = indent & Space$(4)
+    For Each item In ctrl.ListItems
+        Set coll = New Collection
+        coll.Add "<td>" & Convert2HTMLFormatText(item.text) & "</td>"
+        
+        ' Because older versions of the ListView control do not support For Each for SubItems, use index-based access.
+        For i = 1 To ctrl.ColumnHeaders.count - 1
+            coll.Add "<td>" & Convert2HTMLFormatText(item.SubItems(i)) & "</td>"
+        Next
+        
+        resultColl.Add "<tr>" & vbLf & indent3 & JoinCollection(coll, vbLf & indent3) & vbLf & indent2 & "</tr>"
+        
+    Next
+    
+    If resultColl.count > 0 Then
+        result = indent & "<tbody>" & vbLf & vbLf & indent2 & JoinCollection(resultColl, vbLf & vbLf & indent2) & vbLf & vbLf & indent & "</tbody>"
+    Else
+        result = indent & "<tbody>" & vbLf & indent & "</tbody>"
+    End If
+    GetListViewItems = result
+End Function
+
+Private Function DefineListViewColumns(ByVal ctrl As Object, ByVal indentCount As Long) As String
+    ' Generate code for the ListView headers.
+    ' Example:
+    ' <colgroup>
+    '   <col style="width: 133px">
+    '   <col style="width: 133px">
+    '   <col style="width: 133px">
+    ' </colgroup>
+    '
+    ' <thead>
+    '   <tr>
+    '     <th>Header1</th>
+    '     <th>Header2</th>
+    '     <th>Header3</th>
+    '   </tr>
+    ' </thead>
+    Dim codeList As New Collection
+    Dim objHeaders As Object
+    Set objHeaders = ctrl.ColumnHeaders
+    Dim controlVarName As String
+    Dim i As Long
+    Dim item As Variant
+    Dim result As String
+    Dim colName As String
+    Dim headerText As String
+    Dim colWidth As Long
+    Dim anchor As String
+    Const q As String = """"
+    Dim indent As String
+    Dim indent2 As String
+    Dim indent3 As String
+    indent = Space$(indentCount)
+    indent2 = indent & Space$(2)
+    indent3 = indent & Space$(4)
+    
+    i = 0
+    codeList.Add indent & "<colgroup>" & vbLf
+    For Each item In objHeaders
+        i = i + 1
+        colWidth = UserFormSizeToPixel(item.width)
+        codeList.Add indent2 & "<col style=""width: " & colWidth & "px"">" & vbLf
+    Next item
+    codeList.Add indent & "</colgroup>" & vbLf
+    codeList.Add vbLf
+    codeList.Add indent & "<thead>" & vbLf
+    codeList.Add indent2 & "<tr>" & vbLf
+    i = 0
+    For Each item In objHeaders
+        i = i + 1
+        headerText = Convert2HTMLFormatText(item.text)
+        codeList.Add indent3 & "<th>" & headerText & "</th>" & vbLf
+    Next item
+    codeList.Add indent2 & "</tr>" & vbLf
+    codeList.Add indent & "</thead>" & vbLf
+    
+    result = JoinCollection(codeList, "")
+    
+    DefineListViewColumns = result
+End Function
+
+Private Function GenerateTreeViewHtmlDfs(ByVal treeviewCtrl As Object, ByVal indentCount As Long) As String
+    ' Retrieve the items of a TreeView as a string in the format:
+    ' <details>
+    '   <summary>Parent-Node-1</summary>
+    '   <ul>
+    '     <li>
+    '       <details>
+    '         <summary>Child-Node-1</summary>
+    '         <ul>
+    '           <li>Grandchild-Node-1</li>
+    '         </ul>
+    '       </details>
+    '     </li>
+    '     <li>Child-Node-2</li>
+    '     <li>Child-Node-3</li>
+    '   </ul>
+    ' </details>
+    
+    ' Note: Variable resultColl is not used directly, but is used for debugging purposes.
+    
+    Dim resultColl As Collection
+    Set resultColl = New Collection
+    Dim codeList As New Collection
+    Dim result As String
+    
+    Dim nd As Object
+    Dim rootIndex As Long
+    rootIndex = 1
+    
+    ' Start DFS from each root node
+    For Each nd In treeviewCtrl.nodes
+        If nd.Parent Is Nothing Then
+            GenerateTreeViewHtmlDfsHelper nd, CStr(rootIndex), resultColl, codeList, indentCount, 1
+            rootIndex = rootIndex + 1
+        End If
+    Next nd
+    
+    result = JoinCollection(codeList, "")
+    
+    GenerateTreeViewHtmlDfs = result
+End Function
+
+
+Private Sub GenerateTreeViewHtmlDfsHelper(ByVal node As Object, _
+                       ByVal hierarchy As String, _
+                       ByRef resultColl As Collection, _
+                       ByRef codeList As Collection, _
+                       ByVal indentCount As Long, _
+                       ByVal currentDepth As Long)
+    
+    ' Note: Variables resultColl and hierarchy are not used directly, but are used for debugging purposes.
+    Dim child As Object
+    Dim childIndex As Long
+    
+    ' Add current node first (pre-order DFS)
+    resultColl.Add VBA.Array(node, hierarchy)
+    
+    ' Get the first child node
+    Set child = node.child
+    childIndex = 1
+    
+    Dim nodeText As String
+    Dim indent As String
+    Dim hasChild As Boolean
+    Dim isExpanded As Boolean
+    Dim detailsTag As String
+    
+    indent = Space$(indentCount)
+    
+    nodeText = node.text
+    nodeText = Convert2HTMLFormatText(nodeText)
+    
+    hasChild = Not child Is Nothing
+    isExpanded = node.Expanded
+    
+    If isExpanded Then
+        detailsTag = "<details open>"
+    Else
+        detailsTag = "<details>"
+    End If
+    
+    If currentDepth = 1 Then
+        
+        ' The root node does not need a list item
+        If hasChild Then
+            
+            codeList.Add indent & detailsTag & vbLf
+            codeList.Add indent & Space$(2) & "<summary>" & nodeText & "</summary>" & vbLf
+            codeList.Add indent & Space$(2) & "<ul>" & vbLf
+            
+            ' Process child nodes recursively
+            Do While Not child Is Nothing
+                
+                GenerateTreeViewHtmlDfsHelper _
+                    child, _
+                    hierarchy & "-" & childIndex, _
+                    resultColl, _
+                    codeList, _
+                    indentCount + 4, _
+                    currentDepth + 1
+                
+                childIndex = childIndex + 1
+                Set child = child.Next
+            Loop
+            
+            codeList.Add indent & Space$(2) & "</ul>" & vbLf
+            codeList.Add indent & "</details>" & vbLf
+            
+        Else
+            
+            ' Output a root node without a list item
+            codeList.Add indent & nodeText & vbLf
+            
+        End If
+        
+    Else
+        
+        ' Child nodes are contained in list items
+        If hasChild Then
+            
+            codeList.Add indent & "<li>" & vbLf
+            codeList.Add indent & Space$(2) & detailsTag & vbLf
+            codeList.Add indent & Space$(4) & "<summary>" & nodeText & "</summary>" & vbLf
+            codeList.Add indent & Space$(4) & "<ul>" & vbLf
+            
+            ' Process child nodes recursively
+            Do While Not child Is Nothing
+                
+                GenerateTreeViewHtmlDfsHelper _
+                    child, _
+                    hierarchy & "-" & childIndex, _
+                    resultColl, _
+                    codeList, _
+                    indentCount + 6, _
+                    currentDepth + 1
+                
+                childIndex = childIndex + 1
+                Set child = child.Next
+            Loop
+            
+            codeList.Add indent & Space$(4) & "</ul>" & vbLf
+            codeList.Add indent & Space$(2) & "</details>" & vbLf
+            codeList.Add indent & "</li>" & vbLf
+            
+        Else
+            
+            ' Output a leaf node on a single line
+            codeList.Add indent & "<li>" & nodeText & "</li>" & vbLf
+            
+        End If
+        
+    End If
+
+End Sub
+
+Private Function HasScrollProperty(ByVal ctrl As Object) As Boolean
+    ' Since the Scroll property does not exist in older versions of TreeView, use this function to check for the property beforehand.
+    Dim temp As Variant
+    On Error GoTo Exception
+    temp = VBA.Array(ctrl.Scroll)
+    HasScrollProperty = True
+    On Error GoTo 0
+    Exit Function
+Exception:
+    HasScrollProperty = False
 End Function
 
 Private Function GenerateCssSelectOptions(ByVal ctrl As Object, ByVal indentOffset As Long) As String
@@ -1338,12 +1732,12 @@ Private Function GenerateCssSelectOptions(ByVal ctrl As Object, ByVal indentOffs
         For Each item In ctrl.List
             i = i + 1
             itemValue = Convert2HTMLFormatText(item)
-            codeList.Add Space(2 + indentOffset) & "<option value=" & q & itemValue & q & ">" & itemValue & "</option>" & vbLf
+            codeList.Add Space$(2 + indentOffset) & "<option value=" & q & itemValue & q & ">" & itemValue & "</option>" & vbLf
             If i = ctrl.ListCount Then Exit For
         Next item
     Else
         ' If no items exist, output an empty <option> element
-        codeList.Add Space(2 + indentOffset) & "<option value=" & q & q & ">" & item & "</option>" & vbLf
+        codeList.Add Space$(2 + indentOffset) & "<option value=" & q & q & ">" & item & "</option>" & vbLf
     End If
     
     result = JoinCollection(codeList, "")
@@ -1404,7 +1798,7 @@ Private Function GetTextSizeFromCtrlFontSetting(ByVal ctrl As Object, ByVal targ
     tempLabel.BackColor = &H80C0FF
     ' Copy font settings from the source control.
     tempLabel.Font.Name = ctrl.Font.Name
-    tempLabel.Font.Size = ctrl.Font.Size
+    tempLabel.Font.size = ctrl.Font.size
     tempLabel.Font.Bold = ctrl.Font.Bold
     tempLabel.Font.Italic = ctrl.Font.Italic
     tempLabel.Font.Underline = ctrl.Font.Underline
@@ -1419,8 +1813,8 @@ Private Function GetTextSizeFromCtrlFontSetting(ByVal ctrl As Object, ByVal targ
     ' is not reflected in .Width/.Height and remains 0.
     ' As a fallback, the font size is used instead,
     ' although the measurement accuracy is reduced.
-    If textWidthSize = 0 Then textWidthSize = ctrl.Font.Size * Len(targetText)
-    If textHeightSize = 0 Then textHeightSize = ctrl.Font.Size
+    If textWidthSize = 0 Then textWidthSize = ctrl.Font.size * Len(targetText)
+    If textHeightSize = 0 Then textHeightSize = ctrl.Font.size
     
     ' The .Controls.Remove method does not accept a String argument; the argument must be of type Variant (String).
     ' example: tempLabel.Name or CVar(tempName)
@@ -1716,7 +2110,7 @@ Private Function FileToBase64(ByVal filePath As String) As String
     stream.Open
     stream.LoadFromFile filePath
     
-    If stream.Size > 0 Then
+    If stream.size > 0 Then
         bytes = stream.Read
     Else
         bytes = emptyBytes
@@ -1971,7 +2365,7 @@ Private Sub SaveUtf8TextNoBom(ByVal filePath As String, ByVal textData As String
         .position = 0
         .Type = 1 ' Switch to binary mode
         
-        If .Size > 0 Then
+        If .size > 0 Then
             bytes = .Read
         Else
             bytes = emptyBytes
@@ -2048,7 +2442,7 @@ Private Function SortFormControlsByDepth(ByVal frmControls As Variant) As Collec
         depth = GetFormControlDepth(ctrl)
         tempColl.Add VBA.Array(depth, ctrl)
     Next ctrl
-    If tempColl.Count > 0 Then
+    If tempColl.count > 0 Then
         tempArray = CollectionToArray(tempColl)
         Call InsertionSortJaggedArray(tempArray, reverse:=False)
         For Each item In tempArray
@@ -2065,11 +2459,11 @@ Private Function CollectionToArray(ByVal coll As Collection, Optional ByVal isSt
     Dim arr() As Variant
     Dim item As Variant
     Dim idx As Long
-    If coll.Count > 0 Then
+    If coll.count > 0 Then
         If isStartIdx1 Then
-            ReDim arr(1 To coll.Count)
+            ReDim arr(1 To coll.count)
         Else
-            ReDim arr(0 To coll.Count - 1)
+            ReDim arr(0 To coll.count - 1)
         End If
         idx = LBound(arr)
         For Each item In coll
@@ -2193,7 +2587,7 @@ Private Function CollContainsKey(ByVal coll As Collection, ByVal strKey As Strin
     ' Check if a specific key exists in the Collection
     CollContainsKey = False
     If coll Is Nothing Then Exit Function
-    If coll.Count = 0 Then Exit Function
+    If coll.count = 0 Then Exit Function
      
     On Error GoTo Exception
     Call coll.item(strKey)

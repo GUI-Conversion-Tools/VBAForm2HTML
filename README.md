@@ -27,7 +27,7 @@ This program converts userforms created in Microsoft Office VBA into HTML/CSS co
 - Mouse cursor
 - Text alignment: left, center, right (`Label`, `TextBox`, `ComboBox`, `CheckBox`, `ToggleButton`, `OptionButton`, `ListBox`)
 - Default values of `TextBox`, `ComboBox`
-- Items set in `ComboBox`, `ListBox`
+- Items set in `ComboBox`, `ListBox`, `ListView`, `TreeView`
 - Selection state of `OptionButton`, `CheckBox`, `ToggleButton`
 - Transparent background setting specified in `.BackStyle`(`Label`, `TextBox`, `CommandButton`, `CheckBox`, `ToggleButton`, `OptionButton`, `Image`, `ComboBox`)
 - Images Embedded in Controls (`Image`)
@@ -39,6 +39,8 @@ This program converts userforms created in Microsoft Office VBA into HTML/CSS co
 - `.Style` property (`ComboBox`, `MultiPage`)
 - `.MultiSelect` property (`ListBox`)
 - `.PictureAlignment` property (`Image`)
+- `.Scroll` property (`TreeView`)
+- `.Expanded` property (`TreeView.Nodes`)
 
 > Notes:
 >
@@ -65,6 +67,8 @@ This program converts userforms created in Microsoft Office VBA into HTML/CSS co
 | `ComboBox` (`.Style = fmStyleDropDownCombo`) | `<input list="[datalist name]">` |
 | `ComboBox` (`.Style = fmStyleDropDownList`) | `<select>` |
 | `MultiPage` | `<div>` (Tabs) + `<div>` (Pages) |
+| `ListView` | `<div>` + `<table>` |
+| `TreeView` | `<div>` + `<details>` + `<summary>`|
 
 > Note:
 >
