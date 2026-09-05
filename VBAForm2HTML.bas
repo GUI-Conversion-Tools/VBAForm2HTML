@@ -1,6 +1,6 @@
 Attribute VB_Name = "VBAForm2HTML"
 
-' VBAForm2HTML v0.9.6
+' VBAForm2HTML v0.9.7
 ' https://github.com/GUI-Conversion-Tools/VBAForm2HTML
 ' Copyright (c) 2026 ZeeZeX
 ' This software is released under the MIT License.
@@ -1355,6 +1355,27 @@ Private Function GenerateTabPageSwitchingFunc(ByVal multiPageCtrl As Object, ByV
         .Add "  var triLeft = document.getElementById(" & q & controlVarName & "-TabNavBtnTriangleLeft" & q & ");"
         .Add "  var triRight = document.getElementById(" & q & controlVarName & "-TabNavBtnTriangleRight" & q & ");"
         .Add "  if (!wrapper || !btnLeft || !btnRight || !triLeft || !triRight) return;"
+        ' In IE, scrollWidth/clientWidth return incorrect values when child elements are hidden,
+        ' incorrectly causing maxScroll > 0 and showing the buttons.
+        ' Use hasVisibleTab to check if any tabs are visible first.
+        .Add "  var tabs = wrapper.getElementsByClassName(" & q & controlVarName & "-TabPages" & q & ");"
+        .Add "  var hasVisibleTab = false;"
+        .Add "  for (var i = 0; i < tabs.length; i++) {"
+        ' Check computed style using currentStyle for older IE (IE8-)
+        ' and getComputedStyle for standard browsers (IE9+ / modern browsers).
+        .Add "    var displayStyle = tabs[i].currentStyle"
+        .Add "      ? tabs[i].currentStyle.display"
+        .Add "      : window.getComputedStyle(tabs[i]).display;"
+        .Add "    if (displayStyle !== ""none"") {"
+        .Add "      hasVisibleTab = true;"
+        .Add "      break;"
+        .Add "    }"
+        .Add "  }"
+        .Add "  if (!hasVisibleTab) {"
+        .Add "    btnLeft.style.display = ""none"";"
+        .Add "    btnRight.style.display = ""none"";"
+        .Add "    return;"
+        .Add "  }"
         .Add "  var maxScroll = wrapper.scrollWidth - wrapper.clientWidth;"
         .Add "  if (maxScroll <= 0) {"
         .Add "    btnLeft.style.display = ""none"";"
