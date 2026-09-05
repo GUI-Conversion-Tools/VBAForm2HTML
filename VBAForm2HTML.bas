@@ -1,6 +1,6 @@
 Attribute VB_Name = "VBAForm2HTML"
 
-' VBAForm2HTML v0.9.5
+' VBAForm2HTML v0.9.6
 ' https://github.com/GUI-Conversion-Tools/VBAForm2HTML
 ' Copyright (c) 2026 ZeeZeX
 ' This software is released under the MIT License.
@@ -131,6 +131,10 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
     Dim tabPageProperties As Collection
     Dim activeTabProperties As Collection
     Dim inactiveTabProperties As Collection
+    Dim tabContainerProperties As Collection
+    Dim tabScrollWrapperProperties As Collection
+    Dim tabNavButtonProperties As Collection
+    Dim tabNavButtonTriangleProperties As Collection
     Dim toggleButtonInputProperties As Collection
     Dim toggleButtonSettingProperties As Collection
     Dim toggleButtonCheckedProperties As Collection
@@ -297,6 +301,10 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
             Set tabPageProperties = New Collection
             Set activeTabProperties = New Collection
             Set inactiveTabProperties = New Collection
+            Set tabContainerProperties = New Collection
+            Set tabScrollWrapperProperties = New Collection
+            Set tabNavButtonProperties = New Collection
+            Set tabNavButtonTriangleProperties = New Collection
             Set toggleButtonInputProperties = New Collection
             Set toggleButtonSettingProperties = New Collection
             Set toggleButtonCheckedProperties = New Collection
@@ -405,6 +413,49 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
                     activeTabProperties.Add "background-color: " & LCase$(FormColorToHex(&H8000000F))
                     inactiveTabProperties.Add "padding: 2px 8px"
                     inactiveTabProperties.Add "background-color:  " & LCase$(AddRGB(FormColorToHex(&H8000000F), -20, -20, -20))
+
+                    With tabContainerProperties
+                        .Add "position: relative"
+                        .Add "width: 100%"
+                        .Add "box-sizing: border-box"
+                        .Add "white-space: nowrap"
+                        .Add "font-size: 0"
+                        .Add "padding-right: 36px"
+                    End With
+
+                    With tabScrollWrapperProperties
+                        .Add "overflow: hidden"
+                        .Add "white-space: nowrap"
+                        .Add "width: 100%"
+                    End With
+
+                    With tabNavButtonProperties
+                        .Add "position: absolute"
+                        If ctrl.TabOrientation = fmTabOrientationBottom Then
+                            .Add "top: 0"
+                        Else
+                            .Add "bottom: 0"
+                        End If
+                        .Add "width: 16px"
+                        .Add "height: 16px"
+                        .Add "box-sizing: border-box"
+                        .Add "overflow: hidden"
+                        .Add "padding: 0"
+                        .Add "margin: 0"
+                        .Add "cursor: pointer"
+                        .Add "vertical-align: middle"
+                    End With
+                    
+                    With tabNavButtonTriangleProperties
+                        .Add "display: block"
+                        .Add "width: 0"
+                        .Add "height: 0"
+                        .Add "border-left: 4px solid transparent"
+                        .Add "border-right: 4px solid transparent"
+                        .Add "border-bottom: 7px solid #000000"
+                        .Add "margin: auto"
+                    End With
+                    
                     With tabPageProperties
                         .Add "box-sizing: border-box"
                         .Add "box-shadow: -1px -1px 0 #ffffff, 1px  1px 0 #666666, -2px -2px 0 #eeeeee, 2px  2px 0 #444444"
@@ -669,6 +720,10 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
                     currentFormElementStyleList.Add GenerateCssSelector(controlVarName & "-TabPages", tabPageProperties, ".") & vbLf & vbLf
                     currentFormElementStyleList.Add GenerateCssSelector(controlVarName & "-ActiveTab", activeTabProperties, ".") & vbLf & vbLf
                     currentFormElementStyleList.Add GenerateCssSelector(controlVarName & "-InactiveTab", inactiveTabProperties, ".") & vbLf & vbLf
+                    currentFormElementStyleList.Add GenerateCssSelector(controlVarName & "-TabContainer", tabContainerProperties, ".") & vbLf & vbLf
+                    currentFormElementStyleList.Add GenerateCssSelector(controlVarName & "-TabScrollWrapper", tabScrollWrapperProperties, ".") & vbLf & vbLf
+                    currentFormElementStyleList.Add GenerateCssSelector(controlVarName & "-TabNavBtn", tabNavButtonProperties, ".") & vbLf & vbLf
+                    currentFormElementStyleList.Add GenerateCssSelector(controlVarName & "-TabNavBtnTriangle", tabNavButtonTriangleProperties, ".") & vbLf & vbLf
                 End If
                 
                 If IsListView(ctrl) Then
@@ -1021,43 +1076,46 @@ Private Function SetCssAllCtrlsDfsRecursive(ByVal ctrls As Variant, ByRef codeLi
 End Function
 
 Private Function GenerateCssMultiPageTabsCode(ByVal ctrl As Object, ByVal controlVarName As String, ByVal prefix As String, ByVal ctrlDepth As Long) As String
-    ' Return code string such as:
-    '  <div style="white-space: nowrap; font-size: 0;">
-    '    <div id="MultiPage3_Page1-Tab" class="MultiPage3-TabPages MultiPage3-ActiveTab" onclick="MultiPage3_SwitchPage(0)">Page1</div>
-    '    <div id="MultiPage3_Page2-Tab" class="MultiPage3-TabPages MultiPage3-InactiveTab" onclick="MultiPage3_SwitchPage(1)">Page2</div>
-    '  </div>
-    
+    ' Return code string with scroll container and navigation buttons
+
     Dim codeList As New Collection
     Dim result As String
     Dim multiPageFuncName As String
+    Dim multiPageScrollFuncName As String
     Dim multiPageTabClassName As String
     Dim multiPageTabState As String
     Dim pageName As String
     Dim i As Long
     Dim ctrl2 As Variant
     Const q As String = """"
-    
-    codeList.Add Space$(ctrlDepth * 2 + 2) & "<div style=""white-space: nowrap; font-size: 0;"">" & vbLf
+
     multiPageFuncName = GenerateMultiPageFuncName(ctrl, prefix)
+    multiPageScrollFuncName = GenerateMultiPageScrollFuncName(ctrl, prefix)
     multiPageTabClassName = controlVarName & "-TabPages"
+
+    codeList.Add Space$(ctrlDepth * 2 + 2) & "<div class=" & q & controlVarName & "-TabContainer" & q & ">" & vbLf
+    codeList.Add Space$(ctrlDepth * 2 + 4) & "<div id=" & q & controlVarName & "-TabScrollWrapper" & q & " class=" & q & controlVarName & "-TabScrollWrapper" & q & ">" & vbLf
+
     i = 0
     For Each ctrl2 In ctrl.Pages
         pageName = GenerateCtrlVarName(ctrl2, prefix)
-        ' First Tab is active tab
         If ctrl2 Is ctrl.Pages(0) Then
             multiPageTabState = controlVarName & "-ActiveTab"
         Else
             multiPageTabState = controlVarName & "-InactiveTab"
         End If
-        
-        codeList.Add Space$(ctrlDepth * 2 + 4) & "<div id=" & q & pageName & "-Tab" & q & " class=" & q & multiPageTabClassName & " " & multiPageTabState & q & " onclick=" & q & multiPageFuncName & "(" & i & ")" & q & ">" & Convert2HTMLFormatText(ctrl2.caption) & "</div>" & vbLf
+
+        codeList.Add Space$(ctrlDepth * 2 + 6) & "<div id=" & q & pageName & "-Tab" & q & " class=" & q & multiPageTabClassName & " " & multiPageTabState & q & " onclick=" & q & multiPageFuncName & "(" & i & ")" & q & ">" & Convert2HTMLFormatText(ctrl2.caption) & "</div>" & vbLf
         i = i + 1
     Next
+
+    codeList.Add Space$(ctrlDepth * 2 + 4) & "</div>" & vbLf
+    codeList.Add Space$(ctrlDepth * 2 + 4) & "<button type=""button"" id=" & q & controlVarName & "-TabNavBtnLeft" & q & " class=" & q & controlVarName & "-TabNavBtn" & q & " style=""right: 18px;"" onclick=" & q & multiPageScrollFuncName & "(-50)" & q & "><span id=" & q & controlVarName & "-TabNavBtnTriangleLeft" & q & " class=" & q & controlVarName & "-TabNavBtnTriangle" & q & " style=""transform: rotate(270deg);""></span></button>" & vbLf
+    codeList.Add Space$(ctrlDepth * 2 + 4) & "<button type=""button"" id=" & q & controlVarName & "-TabNavBtnRight" & q & " class=" & q & controlVarName & "-TabNavBtn" & q & " style=""right: 0px;"" onclick=" & q & multiPageScrollFuncName & "(50)" & q & "><span id=" & q & controlVarName & "-TabNavBtnTriangleRight" & q & " class=" & q & controlVarName & "-TabNavBtnTriangle" & q & " style=""transform: rotate(90deg);""></span></button>" & vbLf
     codeList.Add Space$(ctrlDepth * 2 + 2) & "</div>"
     result = JoinCollection(codeList, "")
     GenerateCssMultiPageTabsCode = result
 End Function
-
 
 Private Function GetAllChildCtrlsDfs(ByVal parentCtrl As Object) As Collection
     Dim children As Variant
@@ -1180,8 +1238,45 @@ Private Function GenerateMultiPageFuncName(ByVal multiPageCtrl As Object, ByVal 
     GenerateMultiPageFuncName = result
 End Function
 
+Private Function GenerateMultiPageScrollFuncName(ByVal multiPageCtrl As Object, ByVal prefix As String) As String
+    ' Generate JavaScript Function Name for scrolling such as "MultiPage1_ScrollTab" / "UserForm1_MultiPage1_ScrollTab"
+    Dim root As Object
+    Dim result As String
+    Set root = GetUserFormObjectFromCtrl(multiPageCtrl)
+    result = prefix & multiPageCtrl.Name & "_ScrollTab"
+    result = VBA.Replace$(result, "-", "_")
+    GenerateMultiPageScrollFuncName = result
+End Function
+
+
 Private Function GenerateTabPageSwitchingFunc(ByVal multiPageCtrl As Object, ByVal prefix As String) As String
-    ' Define JavaScript Function
+    '------------------------------------------------------------------------------
+    ' Description:
+    '   Generates client-side JavaScript functions to manage tab switching, tab strip
+    '   scrolling, and navigation button states for a MultiPage control converted to HTML.
+    '
+    ' Generated JavaScript Functions:
+    '   1. <MultiPageName>_SwitchPage(index)
+    '      - Displays the page corresponding to the specified tab index (display: "block")
+    '        and hides all other pages (display: "none").
+    '      - Updates the active and inactive tab styles (padding and background color).
+    '      - Automatically scrolls the tab wrapper container to bring the selected tab
+    '        fully into view if it is partially or completely out of sight.
+    '      - Calls <MultiPageName>_UpdateTabNavBtns() to update navigation button visibility.
+    '
+    '   2. <MultiPageName>_ScrollTab(delta)
+    '      - Scrolls the tab header container horizontally by the specified pixel delta.
+    '      - Calls <MultiPageName>_UpdateTabNavBtns() after scrolling.
+    '
+    '   3. <MultiPageName>_UpdateTabNavBtns()
+    '      - Checks if the total tab width exceeds the visible container width.
+    '      - Displays or hides the left/right scroll navigation buttons dynamically based
+    '        on overflow state.
+    '      - Updates the triangle arrow colors (enabled/disabled appearance) depending
+    '        on whether the tab container is scrolled to its leftmost or rightmost limits.
+    '      - Automatically bound to the window "load" (or "onload") event to ensure proper
+    '        initialization when the page finishes loading.
+    '------------------------------------------------------------------------------
     Const q As String = """"
     
     Dim ctrl As Variant
@@ -1191,8 +1286,11 @@ Private Function GenerateTabPageSwitchingFunc(ByVal multiPageCtrl As Object, ByV
     Dim jsArrPages As String
     Dim jsArrTabs As String
     Dim jsFuncName As String
+    Dim jsScrollFuncName As String
+    Dim jsUpdateNavFuncName As String
     Dim jsFuncStr As String
     Dim controlVarName As String
+    Dim tabVarName As String
     Dim activeTabColor As String
     Dim inactiveTabColor As String
     
@@ -1201,18 +1299,24 @@ Private Function GenerateTabPageSwitchingFunc(ByVal multiPageCtrl As Object, ByV
     activeTabColor = LCase$(activeTabColor)
     inactiveTabColor = LCase$(inactiveTabColor)
     
+    controlVarName = GenerateCtrlVarName(multiPageCtrl, prefix)
+    
     For Each ctrl In multiPageCtrl.Pages
-        controlVarName = GenerateCtrlVarName(ctrl, prefix)
-        collPages.Add q & controlVarName & q
-        collTabs.Add q & controlVarName & "-Tab" & q
+        tabVarName = GenerateCtrlVarName(ctrl, prefix)
+        collPages.Add q & tabVarName & q
+        collTabs.Add q & tabVarName & "-Tab" & q
     Next
     jsArrPages = "[" & JoinCollection(collPages, ", ") & "]"
     jsArrTabs = "[" & JoinCollection(collTabs, ", ") & "]"
     jsFuncName = GenerateMultiPageFuncName(multiPageCtrl, prefix)
+    jsScrollFuncName = GenerateMultiPageScrollFuncName(multiPageCtrl, prefix)
+    jsUpdateNavFuncName = prefix & multiPageCtrl.Name & "_UpdateTabNavBtns"
+    jsUpdateNavFuncName = VBA.Replace$(jsUpdateNavFuncName, "-", "_")
     With collFuncStr
         .Add "function " & jsFuncName & "(index) {"
         .Add "  var pages = " & jsArrPages & ";"
         .Add "  var tabs = " & jsArrTabs & ";"
+        .Add "  var wrapper = document.getElementById(" & q & controlVarName & "-TabScrollWrapper" & q & ");"
         .Add "  for (var i = 0; i < pages.length; i++) {"
         .Add "    var page = document.getElementById(pages[i]);"
         .Add "    var tab = document.getElementById(tabs[i]);"
@@ -1220,13 +1324,63 @@ Private Function GenerateTabPageSwitchingFunc(ByVal multiPageCtrl As Object, ByV
         .Add "        page.style.display = ""block"";"
         .Add "        tab.style.padding = ""2px 10px"";"
         .Add "        tab.style.backgroundColor = " & q & activeTabColor & q & ";"
+        .Add "        if (wrapper && tab) {"
+        .Add "          if (tab.offsetLeft < wrapper.scrollLeft) {"
+        .Add "            wrapper.scrollLeft = tab.offsetLeft;"
+        .Add "          } else if ((tab.offsetLeft + tab.offsetWidth) > (wrapper.scrollLeft + wrapper.clientWidth)) {"
+        .Add "            wrapper.scrollLeft = tab.offsetLeft + tab.offsetWidth - wrapper.clientWidth;"
+        .Add "          }"
+        .Add "        }"
         .Add "      } else {"
         .Add "        page.style.display = ""none"";"
         .Add "        tab.style.padding = ""2px 8px"";"
         .Add "        tab.style.backgroundColor = " & q & inactiveTabColor & q & ";"
         .Add "      }"
         .Add "  }"
+        .Add "  " & jsUpdateNavFuncName & "();"
         .Add "}"
+        .Add ""
+        .Add "function " & jsScrollFuncName & "(delta) {"
+        .Add "  var wrapper = document.getElementById(" & q & controlVarName & "-TabScrollWrapper" & q & ");"
+        .Add "  if (wrapper) {"
+        .Add "    wrapper.scrollLeft += delta;"
+        .Add "    " & jsUpdateNavFuncName & "();"
+        .Add "  }"
+        .Add "}"
+        .Add ""
+        .Add "function " & jsUpdateNavFuncName & "() {"
+        .Add "  var wrapper = document.getElementById(" & q & controlVarName & "-TabScrollWrapper" & q & ");"
+        .Add "  var btnLeft = document.getElementById(" & q & controlVarName & "-TabNavBtnLeft" & q & ");"
+        .Add "  var btnRight = document.getElementById(" & q & controlVarName & "-TabNavBtnRight" & q & ");"
+        .Add "  var triLeft = document.getElementById(" & q & controlVarName & "-TabNavBtnTriangleLeft" & q & ");"
+        .Add "  var triRight = document.getElementById(" & q & controlVarName & "-TabNavBtnTriangleRight" & q & ");"
+        .Add "  if (!wrapper || !btnLeft || !btnRight || !triLeft || !triRight) return;"
+        .Add "  var maxScroll = wrapper.scrollWidth - wrapper.clientWidth;"
+        .Add "  if (maxScroll <= 0) {"
+        .Add "    btnLeft.style.display = ""none"";"
+        .Add "    btnRight.style.display = ""none"";"
+        .Add "  } else {"
+        .Add "    btnLeft.style.display = ""inline-block"";"
+        .Add "    btnRight.style.display = ""inline-block"";"
+        .Add "    if (wrapper.scrollLeft <= 0) {"
+        .Add "      triLeft.style.borderBottomColor = ""#a0a0a0"";"
+        .Add "    } else {"
+        .Add "      triLeft.style.borderBottomColor = ""#000000"";"
+        .Add "    }"
+        .Add "    if (wrapper.scrollLeft >= maxScroll - 1) {"
+        .Add "      triRight.style.borderBottomColor = ""#a0a0a0"";"
+        .Add "    } else {"
+        .Add "      triRight.style.borderBottomColor = ""#000000"";"
+        .Add "    }"
+        .Add "  }"
+        .Add "}"
+        .Add ""
+        .Add "if (window.attachEvent) {"
+        .Add "  window.attachEvent(""onload"", " & jsUpdateNavFuncName & ");"
+        .Add "} else if (window.addEventListener) {"
+        .Add "  window.addEventListener(""load"", " & jsUpdateNavFuncName & ");"
+        .Add "}"
+        .Add ""
     End With
     jsFuncStr = JoinCollection(collFuncStr, vbLf)
     GenerateTabPageSwitchingFunc = jsFuncStr
