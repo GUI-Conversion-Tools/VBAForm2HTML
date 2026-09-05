@@ -1,6 +1,6 @@
 Attribute VB_Name = "VBAForm2HTML"
 
-' VBAForm2HTML v0.9.7
+' VBAForm2HTML v0.9.8
 ' https://github.com/GUI-Conversion-Tools/VBAForm2HTML
 ' Copyright (c) 2026 ZeeZeX
 ' This software is released under the MIT License.
@@ -2016,7 +2016,7 @@ Private Function Convert2HTMLFormatText(ByVal text As String, Optional useBrTag 
     If useBrTag Then
         text = VBA.Replace$(text, vbLf, "<br>") ' For div
     Else
-        text = VBA.Replace$(text, vbLf, "&#13;") ' For textarea
+        text = VBA.Replace$(text, vbLf, "&#10;") ' For textarea
     End If
     Convert2HTMLFormatText = text
 End Function
