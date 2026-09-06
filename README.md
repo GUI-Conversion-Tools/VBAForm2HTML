@@ -66,7 +66,7 @@ This program converts userforms created in Microsoft Office VBA into HTML/CSS co
 | `ScrollBar` | `<input type="range">` |
 | `ComboBox` (`.Style = fmStyleDropDownCombo`) | `<input list="[datalist name]">` |
 | `ComboBox` (`.Style = fmStyleDropDownList`) | `<select>` |
-| `MultiPage` | `<div>` (Tabs) + `<div>` (Pages) |
+| `MultiPage` | `<div>` (Tabs) + `<div>` (Pages) + `<button>` (Scroll Buttons)|
 | `ListView` | `<div>` + `<table>` |
 | `TreeView` | `<div>` + `<details>` + `<summary>`|
 
@@ -76,6 +76,35 @@ This program converts userforms created in Microsoft Office VBA into HTML/CSS co
 
 If unsupported controls exist on the form, the conversion will fail. If that case, please remove those controls and run the conversion again.<br>
 
+## Browser Compatibility
+
+| Control / Feature | IE6 | IE11 | Modern Browsers |
+| :--- | :---: | :---: | :---: |
+| `Label` | ✅ | ✅ | ✅ |
+| `CommandButton` | ✅ | ✅ | ✅ |
+| `Frame` | ✅ | ✅ | ✅ |
+| `TextBox` (`.MultiLine=False`) | ✅ | ✅ | ✅ |
+| `TextBox` (`.MultiLine=True`) | ✅ | ✅ | ✅ |
+| `SpinButton` | ❌ | ❌ | ✅ |
+| `ListBox` | ✅ | ✅ | ✅ |
+| `CheckBox` | ✅ | ✅ | ✅ |
+| `ToggleButton` | ❌ | ✅ | ✅ |
+| `OptionButton` | ✅ | ✅ | ✅ |
+| `Image` (`imageMode:="file"`) | ✅ | ✅ | ✅ |
+| `Image` (`imageMode:="base64"`) | ❌ | ✅ | ✅ |
+| `ScrollBar` | ❌ | ❌ | ✅ |
+| `ComboBox` (`.Style = fmStyleDropDownCombo`) | ❌ | ⚠️ | ✅ |
+| `ComboBox` (`.Style = fmStyleDropDownList`) | ✅ | ✅ | ✅ |
+| `MultiPage` | ⚠️ | ✅ | ✅ |
+| `ListView` | ⚠️ | ⚠️ | ✅ |
+| `TreeView` | ❌ | ❌ | ✅ |
+
+> **Notes on Browser Environments:**
+> - **IE6**: Standard built-in browser for Windows XP.
+> - **IE11**: Internally embedded browser version in Windows 10/11.
+> - **HTA Execution**: When running as an HTML Application (`.hta`), execution relies on the OS-installed Internet Explorer version.
+> - **Modern Browsers**: Tested and confirmed working on Microsoft Edge, Google Chrome, and Mozilla Firefox.
+
 ## Usage
 In the Immediate Window, enter: `Call ConvertForm2HTML(UserForm1)`<br>
 ```vb
@@ -84,6 +113,8 @@ Call ConvertForm2HTML(UserForm1)
    > Note: Replace `UserForm1` with the object name of the form you want to convert.
 
 If conversion succeeds, a message will appear, and an `output.html` file will be created.<br>
+
+> Note: To run the generated file as an HTML Application (HTA), simply change its file extension from `.html` to `.hta` (e.g., `output.hta`).
 
 ## Output Directory
 
