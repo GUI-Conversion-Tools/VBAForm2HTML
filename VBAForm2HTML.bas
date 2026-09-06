@@ -1,6 +1,6 @@
 Attribute VB_Name = "VBAForm2HTML"
 
-' VBAForm2HTML v0.9.8
+' VBAForm2HTML v0.9.9
 ' https://github.com/GUI-Conversion-Tools/VBAForm2HTML
 ' Copyright (c) 2026 ZeeZeX
 ' This software is released under the MIT License.
@@ -1358,7 +1358,13 @@ Private Function GenerateTabPageSwitchingFunc(ByVal multiPageCtrl As Object, ByV
         ' In IE, scrollWidth/clientWidth return incorrect values when child elements are hidden,
         ' incorrectly causing maxScroll > 0 and showing the buttons.
         ' Use hasVisibleTab to check if any tabs are visible first.
-        .Add "  var tabs = wrapper.getElementsByClassName(" & q & controlVarName & "-TabPages" & q & ");"
+        ' Additionally, wrap getElementsByClassName in a try-catch block to prevent errors in IE8
+        ' and earlier, which do not support getElementsByClassName.
+        .Add "  try{"
+        .Add "    var tabs = wrapper.getElementsByClassName(" & q & controlVarName & "-TabPages" & q & ");"
+        .Add "  }catch(e){"
+        .Add "    var tabs = [];"
+        .Add "  }"
         .Add "  var hasVisibleTab = false;"
         .Add "  for (var i = 0; i < tabs.length; i++) {"
         ' Check computed style using currentStyle for older IE (IE8-)
