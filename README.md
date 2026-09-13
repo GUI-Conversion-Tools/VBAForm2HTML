@@ -1,6 +1,10 @@
 # VBAForm2HTML - VBA UserForm to HTML/CSS Converter
 This program converts userforms created in Microsoft Office VBA into HTML/CSS code.<br>
 
+## Example
+<img width="681" height="1316" alt="Image" src="https://github.com/user-attachments/assets/44f529c6-3b33-4e9d-a7d7-a1b819f66d65" /><br>
+<img width="704" height="735" alt="Image" src="https://github.com/user-attachments/assets/8706baf6-cc9e-4206-b291-ac96f54075f0" /><br>
+
 ## System Requirements
 - Supported OS: Windows XP or later
 - Required Software: Microsoft Excel/Word/PowerPoint/Outlook 2000 or later
@@ -106,13 +110,20 @@ If unsupported controls exist on the form, the conversion will fail. If that cas
 > - **Modern Browsers**: Tested and confirmed working on Microsoft Edge, Google Chrome, and Mozilla Firefox.
 
 ## Usage
-In the Immediate Window, enter: `Call ConvertForm2HTML(UserForm1)`<br>
+Before using, prepare the Excel workbook containing the user form you want to convert.
+Also, ensure that the Immediate Window is visible in the VBE (Visual Basic Editor).<br><br>
+<img width="824" height="768" alt="Image" src="https://github.com/user-attachments/assets/1eb032b2-8c6c-493f-864b-ff46d532a073" /><br><br>
+1. Download the latest file from [here](https://github.com/GUI-Conversion-Tools/VBAForm2HTML/archive/refs/heads/main.zip) and extract it. Use the `VBAForm2HTML.bas` file inside.<br>
+2. In Excel, go to Developer -> Visual Basic to open VBE.<br>
+3. Right-click your project and import the provided `.bas` file using Import File.<br>
+4. In the Immediate Window, enter: `Call ConvertForm2HTML(UserForm1)`<br>
 ```vb
 Call ConvertForm2HTML(UserForm1)
 ```
    > Note: Replace `UserForm1` with the object name of the form you want to convert.
 
-If conversion succeeds, a message will appear, and an `output.html` file will be created.<br>
+5.  If conversion succeeds, a message will appear, and an `output.html` file will be created.<br>
+6.  After checking the GUI appearance, edit the `.html` file and add JavaScript or event handlers for controls (e.g., `onclick="..."`, `<script>` tags) to handle user interactions.<br>
 
 > Note: To run the generated file as an HTML Application (HTA), simply change its file extension from `.html` to `.hta` (e.g., `output.hta`).
 
