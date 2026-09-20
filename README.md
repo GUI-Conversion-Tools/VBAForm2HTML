@@ -1,4 +1,5 @@
 # VBAForm2HTML - VBA UserForm to HTML/CSS Converter
+:jp:[日本語の説明はこちら](https://github.com/GUI-Conversion-Tools/VBAForm2HTML/blob/main/README_ja.md)<br><br>
 This program converts userforms created in Microsoft Office VBA into HTML/CSS code.<br>
 
 ## Example
