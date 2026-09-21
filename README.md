@@ -114,7 +114,7 @@ If unsupported controls exist on the form, the conversion will fail. If that cas
 Before using, prepare the Excel workbook containing the user form you want to convert.
 Also, ensure that the Immediate Window is visible in the VBE (Visual Basic Editor).<br><br>
 <img width="824" height="768" alt="Image" src="https://github.com/user-attachments/assets/1eb032b2-8c6c-493f-864b-ff46d532a073" /><br><br>
-1. Download the latest file from [here](https://github.com/GUI-Conversion-Tools/VBAForm2HTML/archive/refs/heads/main.zip) and extract it. Use the `VBAForm2HTML.bas` file inside.<br>
+1. Download the latest file from [here](https://github.com/GUI-Conversion-Tools/VBAForm2HTML/releases) and extract it. Use the `VBAForm2HTML.bas` file inside.<br>
 2. In Excel, go to Developer -> Visual Basic to open VBE.<br>
 3. Right-click your project and import the provided `.bas` file using Import File.<br>
 4. In the Immediate Window, enter: `Call ConvertForm2HTML(UserForm1)`<br>

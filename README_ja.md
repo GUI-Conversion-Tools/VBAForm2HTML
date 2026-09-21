@@ -114,7 +114,7 @@
 使用前に、変換したいユーザーフォームが作成されたExcelブックを用意する必要があります<br>
 また、VBE上でイミディエイトウィンドウが表示されていない場合は表示の設定を行ってください<br><br>
 <img width="824" height="768" alt="Image" src="https://github.com/user-attachments/assets/1eb032b2-8c6c-493f-864b-ff46d532a073" /><br><br>
-1. [ここ](https://github.com/GUI-Conversion-Tools/VBAForm2HTML/archive/refs/heads/main.zip)から最新版のファイルをダウンロードし解凍してください、中の`VBAForm2HTML.bas`を使用します<br>
+1. [ここ](https://github.com/GUI-Conversion-Tools/VBAForm2HTML/releases)から最新版のファイルをダウンロードし解凍してください、中の`VBAForm2HTML.bas`を使用します<br>
 2. Excelの開発→Visual BasicからVBEを開いてください<br>
 3. プロジェクトを右クリックし、「ファイルのインポート」より`VBAForm2HTML.bas`をインポートします<br>
 4. イミディエイトウィンドウに`Call ConvertForm2HTML(UserForm1)`と入力しEnterキーを押下します<br>
