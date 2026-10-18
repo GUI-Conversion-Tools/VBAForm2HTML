@@ -24,6 +24,7 @@ This program converts userforms created in Microsoft Office VBA into HTML/CSS co
 ## Converted Elements
 - Variable names (object names)
 - Approximate layout and size of controls
+- Z-order of controls
 - Control colors (foreground)
 - Control colors (background) (Excluding `MultiPage`, `ScrollBar`)
 - Text display (`UserForm`, `Frame`, `Label`, `CommandButton`, `CheckBox`, `ToggleButton`, `OptionButton`, `MultiPage`)
@@ -36,6 +37,7 @@ This program converts userforms created in Microsoft Office VBA into HTML/CSS co
 - Selection state of `OptionButton`, `CheckBox`, `ToggleButton`
 - Transparent background setting specified in `.BackStyle`(`Label`, `TextBox`, `CommandButton`, `CheckBox`, `ToggleButton`, `OptionButton`, `Image`, `ComboBox`)
 - Images Embedded in Controls (`Image`)
+- `.Visible` property
 - `.TabOrientation` property (`MultiPage`)
 - `.Locked` property (`TextBox`)
 - `.PasswordChar` property (`TextBox` [.MultiLine=False])
@@ -182,9 +184,3 @@ Call ConvertForm2HTML(Array(UserForm1, UserForm2))
 ' Example: Converting a single form (With image streams embedded directly as Base64 text)
 Call ConvertForm2HTML(UserForm1, imageMode:="base64")
 ```
-
-## Control Order (for Controls Without Child Elements)
-In HTML/CSS, if you place one `<div>` on top of another, the later element appears in front.<br>
-However, in VBA, you can change front/back order, so the behavior differs.<br>
-The program first sorts controls by hierarchy level; however, it preserves the original creation order within the same hierarchy.<br>
-Since VBA’s z-order (front/back) cannot currently be retrieved, some displays may not match VBA.<br>
