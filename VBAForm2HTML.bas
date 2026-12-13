@@ -1,6 +1,6 @@
 Attribute VB_Name = "VBAForm2HTML"
 
-' VBAForm2HTML v1.1.0
+' VBAForm2HTML v1.1.1
 ' https://github.com/GUI-Conversion-Tools/VBAForm2HTML
 ' Copyright (c) 2026 ZeeZeX
 ' This software is released under the MIT License.
@@ -788,7 +788,7 @@ Public Function GenerateHTMLCode(ByVal frms As Variant, Optional ByVal usePrefix
     
     With codeList
         .Add "<!DOCTYPE html>" & vbLf
-        .Add "<html lang=" & q & langAttribute & q & ">" & vbLf
+        .Add "<html lang=" & q & Convert2HTMLFormatText(langAttribute, useBrTag:=False) & q & ">" & vbLf
         .Add "<head>" & vbLf
         .Add Space$(2) & "<meta charset=""UTF-8"">" & vbLf
         .Add Space$(2) & "<meta http-equiv=""X-UA-Compatible"" content=""IE=edge"" />" & vbLf
